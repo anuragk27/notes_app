@@ -26,18 +26,10 @@ class _HomePageState extends State<HomePage> {
   String query = '';
 
   void _onMenuSelect(int index) {
-    // 0 = Notes, 3 = Archive are persistent views; 4 = Deleted is navigation-only
-    const selectable = [0, 3];
+    // 0 = Notes, 3 = Archive, 4 = Deleted
+    const selectable = [0, 3, 4];
     if (selectable.contains(index)) {
       setState(() => selectedMenu = index);
-    }
-
-    // Index 4 = "Deleted" → open the Deleted Notes page
-    if (index == 4) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const DeletedNotesPage()),
-      );
     }
   }
 
@@ -62,10 +54,7 @@ class _HomePageState extends State<HomePage> {
             content: const Text('Note moved to Deleted'),
             action: SnackBarAction(
               label: 'VIEW',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const DeletedNotesPage()),
-              ),
+              onPressed: () => setState(() => selectedMenu = 4),
             ),
           ),
         );
@@ -112,7 +101,20 @@ class _HomePageState extends State<HomePage> {
       key: _scaffoldKey,
       backgroundColor: bgColor,
       drawer: KeepDrawer(selectedIndex: selectedMenu, onSelect: _onMenuSelect),
-      body: SafeArea(
+      appBar: selectedMenu == 4
+          ? AppBar(
+              backgroundColor: bgColor,
+              surfaceTintColor: Colors.transparent,
+              leading: IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
+              title: const Text('Deleted Notes'),
+            )
+          : null,
+      body: selectedMenu == 4
+          ? const DeletedNotesBody()
+          : SafeArea(
         child: Column(
           children: [
             _buildSearchBar(),
@@ -175,7 +177,7 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
-      floatingActionButton: selectedMenu == 3
+      floatingActionButton: (selectedMenu == 3 || selectedMenu == 4)
           ? null
           : FloatingActionButton(
               onPressed: () => _openEditor(),

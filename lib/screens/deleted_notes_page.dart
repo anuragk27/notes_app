@@ -7,14 +7,35 @@ import 'package:material_ui/material_ui.dart';
 import '../models/note.dart';
 import '../services/firestore_service.dart';
 
-class DeletedNotesPage extends StatefulWidget {
+class DeletedNotesPage extends StatelessWidget {
   const DeletedNotesPage({super.key});
 
   @override
-  State<DeletedNotesPage> createState() => _DeletedNotesPageState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: const Text('Deleted Notes'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: const DeletedNotesBody(),
+    );
+  }
 }
 
-class _DeletedNotesPageState extends State<DeletedNotesPage> {
+class DeletedNotesBody extends StatefulWidget {
+  const DeletedNotesBody({super.key});
+
+  @override
+  State<DeletedNotesBody> createState() => _DeletedNotesBodyState();
+}
+
+class _DeletedNotesBodyState extends State<DeletedNotesBody> {
   final FirestoreService _firestoreService = FirestoreService();
 
   Future<void> _restore(Note note) async {
@@ -60,18 +81,7 @@ class _DeletedNotesPageState extends State<DeletedNotesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Deleted Notes'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: StreamBuilder<List<Note>>(
+    return StreamBuilder<List<Note>>(
         stream: _firestoreService.getDeletedNotesStream(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -172,7 +182,6 @@ class _DeletedNotesPageState extends State<DeletedNotesPage> {
             },
           );
         },
-      ),
-    );
+      );
   }
 }
