@@ -11,9 +11,16 @@ class Note {
   String title;
   String body;
   bool isArchived;
+  DateTime? createdAt;
 
   // Named parameters in { } with default values.
-  Note({this.id, this.title = '', this.body = '', this.isArchived = false,});
+  Note({
+    this.id,
+    this.title = '',
+    this.body = '',
+    this.isArchived = false,
+    this.createdAt,
+  });
 
   // Convert Note object to a Map for Firestore
   Map<String, dynamic> toMap() {
@@ -28,11 +35,20 @@ class Note {
   // Create a Note object from a Firestore DocumentSnapshot
   factory Note.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
+    final rawCreatedAt = data['createdAt'];
+    DateTime? createdAt;
+    if (rawCreatedAt is Timestamp) {
+      createdAt = rawCreatedAt.toDate();
+    } else if (rawCreatedAt is DateTime) {
+      createdAt = rawCreatedAt;
+    }
+
     return Note(
       id: doc.id,
       title: data['title'] ?? '',
       body: data['body'] ?? '',
       isArchived: data['isArchived'] ?? false,
+      createdAt: createdAt,
     );
   }
 }
