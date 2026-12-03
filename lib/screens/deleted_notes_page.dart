@@ -29,7 +29,14 @@ class DeletedNotesPage extends StatelessWidget {
 }
 
 class DeletedNotesBody extends StatefulWidget {
-  const DeletedNotesBody({super.key});
+  final String query;
+  final bool isReversed;
+
+  const DeletedNotesBody({
+    super.key,
+    this.query = '',
+    this.isReversed = false,
+  });
 
   @override
   State<DeletedNotesBody> createState() => _DeletedNotesBodyState();
@@ -125,12 +132,31 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
             );
           }
 
+          var filtered = deleted.where((n) {
+            final text = '${n.title} ${n.body}'.toLowerCase();
+            return text.contains(widget.query.toLowerCase());
+          }).toList();
+          if (widget.isReversed) filtered = filtered.reversed.toList();
+
+          if (filtered.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text(
+                  'No matching deleted notes found.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+              ),
+            );
+          }
+
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            itemCount: deleted.length,
+            itemCount: filtered.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
-              final note = deleted[index];
+              final note = filtered[index];
               return Container(
                 decoration: BoxDecoration(
                   border: Border.all(color: const Color(0xFFE0E0E0)),
