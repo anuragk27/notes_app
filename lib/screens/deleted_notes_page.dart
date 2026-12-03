@@ -192,13 +192,13 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
                       IconButton(
                         tooltip: 'Restore',
                         icon: const Icon(Icons.restore,
-                            color: Color(0xFF1967D2)),
+                            color: Color(0xFF5F6368)),
                         onPressed: () => _restore(note),
                       ),
                       IconButton(
                         tooltip: 'Delete permanently',
                         icon: const Icon(Icons.delete_forever,
-                            color: Colors.redAccent),
+                            color: Color(0xFF5F6368)),
                         onPressed: () => _permanentDelete(note),
                       ),
                     ],
