@@ -5,6 +5,7 @@ import '../widgets/keep_drawer.dart';
 import '../widgets/note_card.dart';
 import 'deleted_notes_page.dart';
 import 'note_editor_page.dart';
+import 'pdf_preview_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -33,6 +34,64 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _moveToTrash(Note note) async {
+    if (note.id == null) return;
+    await _firestoreService.moveToTrash(note);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Note moved to Deleted'),
+          action: SnackBarAction(
+            label: 'VIEW',
+            onPressed: () => setState(() => selectedMenu = 4),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _setArchived(Note note, bool shouldArchive) async {
+    if (note.id == null) return;
+    await _firestoreService.setArchived(note.id!, shouldArchive);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(shouldArchive ? 'Note archived' : 'Note unarchived'),
+          action: SnackBarAction(
+            label: 'UNDO',
+            onPressed: () =>
+                _firestoreService.setArchived(note.id!, !shouldArchive),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleNoteAction(Note note, NoteCardAction action) async {
+    switch (action) {
+      case NoteCardAction.archive:
+        await _setArchived(note, !note.isArchived);
+        break;
+      case NoteCardAction.downloadPdf:
+        if (note.title.trim().isEmpty && note.body.trim().isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Add a title or content before downloading a PDF.'),
+            ),
+          );
+          return;
+        }
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => PdfPreviewPage(note: note)),
+        );
+        break;
+      case NoteCardAction.delete:
+        await _moveToTrash(note);
+        break;
+    }
+  }
+
   // Opens the editor to create or edit a note
   Future<void> _openEditor({Note? note}) async {
     final result = await Navigator.push<Object?>(
@@ -45,38 +104,7 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted || result == null) return;
 
-    if (result == 'delete' && note != null && note.id != null) {
-      // Soft-delete: move to trash collection
-      await _firestoreService.moveToTrash(note);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Note moved to Deleted'),
-            action: SnackBarAction(
-              label: 'VIEW',
-              onPressed: () => setState(() => selectedMenu = 4),
-            ),
-          ),
-        );
-      }
-    } else if ((result == 'archive' || result == 'unarchive') &&
-        note != null &&
-        note.id != null) {
-      final shouldArchive = result == 'archive';
-      await _firestoreService.setArchived(note.id!, shouldArchive);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(shouldArchive ? 'Note archived' : 'Note unarchived'),
-            action: SnackBarAction(
-              label: 'UNDO',
-              onPressed: () =>
-                  _firestoreService.setArchived(note.id!, !shouldArchive),
-            ),
-          ),
-        );
-      }
-    } else if (result is Note) {
+    if (result is Note) {
       if (note == null || note.id == null) {
         await _firestoreService.addNote(result);
         if (mounted) {
@@ -101,25 +129,14 @@ class _HomePageState extends State<HomePage> {
       key: _scaffoldKey,
       backgroundColor: bgColor,
       drawer: KeepDrawer(selectedIndex: selectedMenu, onSelect: _onMenuSelect),
-      appBar: selectedMenu == 4
-          ? AppBar(
-              backgroundColor: bgColor,
-              surfaceTintColor: Colors.transparent,
-              leading: IconButton(
-                icon: const Icon(Icons.menu),
-                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-              ),
-              title: const Text('Deleted Notes'),
-            )
-          : null,
-      body: selectedMenu == 4
-          ? const DeletedNotesBody()
-          : SafeArea(
+      body: SafeArea(
         child: Column(
           children: [
             _buildSearchBar(),
             Expanded(
-              child: StreamBuilder<List<Note>>(
+              child: selectedMenu == 4
+                  ? DeletedNotesBody(query: query, isReversed: isReversed)
+                  : StreamBuilder<List<Note>>(
                 stream: selectedMenu == 3
                     ? _firestoreService.getArchivedNotesStream()
                     : _firestoreService.getNotesStream(),
@@ -168,6 +185,10 @@ class _HomePageState extends State<HomePage> {
                     );
                   }
 
+                  if (selectedMenu == 3) {
+                    return _buildArchivedList(filtered);
+                  }
+
                   return isGrid
                       ? _buildGrid(filtered)
                       : _buildList(filtered);
@@ -211,18 +232,21 @@ class _HomePageState extends State<HomePage> {
               decoration: InputDecoration(
                 hintText: selectedMenu == 3
                     ? 'Search archived notes'
-                    : 'Search your notes',
+                    : selectedMenu == 4
+                        ? 'Search deleted notes'
+                        : 'Search your notes',
                 border: InputBorder.none,
               ),
               style: const TextStyle(fontSize: 18),
             ),
           ),
-          IconButton(
-            icon: Icon(isGrid
-                ? Icons.view_agenda_outlined
-                : Icons.grid_view),
-            onPressed: () => setState(() => isGrid = !isGrid),
-          ),
+          if (selectedMenu == 0)
+            IconButton(
+              icon: Icon(isGrid
+                  ? Icons.view_agenda_outlined
+                  : Icons.grid_view),
+              onPressed: () => setState(() => isGrid = !isGrid),
+            ),
           IconButton(
             icon: const Icon(Icons.swap_vert),
             onPressed: () => setState(() => isReversed = !isReversed),
@@ -240,7 +264,10 @@ class _HomePageState extends State<HomePage> {
       final card = Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: NoteCard(
-            note: list[i], onTap: () => _openEditor(note: list[i])),
+          note: list[i],
+          onTap: () => _openEditor(note: list[i]),
+          onActionSelected: (action) => _handleNoteAction(list[i], action),
+        ),
       );
       (i % 2 == 0 ? left : right).add(card);
     }
@@ -257,6 +284,69 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _buildArchivedList(List<Note> list) {
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      itemCount: list.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final note = list[index];
+        return Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: const Color(0xFFE0E0E0)),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: ListTile(
+            onTap: () => _openEditor(note: note),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            title: note.title.isNotEmpty
+                ? Text(
+                    note.title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  )
+                : null,
+            subtitle: note.body.isNotEmpty
+                ? Padding(
+                    padding: EdgeInsets.only(top: note.title.isNotEmpty ? 4 : 0),
+                    child: Text(
+                      note.body,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, height: 1.4),
+                    ),
+                  )
+                : null,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Unarchive',
+                  icon: const Icon(
+                    Icons.unarchive_outlined,
+                    color: Color(0xFF5F6368),
+                  ),
+                  onPressed: () => _setArchived(note, false),
+                ),
+                IconButton(
+                  tooltip: 'Delete',
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: Color(0xFF5F6368)
+                  ),
+                  onPressed: () => _moveToTrash(note),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildList(List<Note> list) {
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
@@ -264,7 +354,10 @@ class _HomePageState extends State<HomePage> {
       itemBuilder: (_, i) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: NoteCard(
-            note: list[i], onTap: () => _openEditor(note: list[i])),
+          note: list[i],
+          onTap: () => _openEditor(note: list[i]),
+          onActionSelected: (action) => _handleNoteAction(list[i], action),
+        ),
       ),
     );
   }

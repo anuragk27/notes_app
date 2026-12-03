@@ -11,11 +11,72 @@ import 'package:material_ui/material_ui.dart';
 // '../' means "go up one folder" (from widgets/ to lib/), then into models/
 import '../models/note.dart';
 
+enum NoteCardAction { archive, downloadPdf, delete }
+
 class NoteCard extends StatelessWidget {
   final Note note;
   final VoidCallback onTap; // function to run when the card is tapped
+  final ValueChanged<NoteCardAction>? onActionSelected;
 
-  const NoteCard({super.key, required this.note, required this.onTap});
+  const NoteCard({
+    super.key,
+    required this.note,
+    required this.onTap,
+    this.onActionSelected,
+  });
+
+  Widget _buildTrailingMenu() {
+    return SizedBox(
+      width: 28,
+      height: 28,
+      child: PopupMenuButton<NoteCardAction>(
+        padding: EdgeInsets.zero,
+        iconSize: 20,
+        tooltip: 'More options',
+        color: const Color(0xFFECEEF4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        icon: const Icon(Icons.more_vert, color: Colors.black54),
+        onSelected: onActionSelected,
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: NoteCardAction.archive,
+            child: Row(
+              children: [
+                Icon(
+                  note.isArchived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Text(note.isArchived ? 'Unarchive' : 'Archive'),
+              ],
+            ),
+          ),
+          const PopupMenuItem(
+            value: NoteCardAction.downloadPdf,
+            child: Row(
+              children: [
+                Icon(Icons.download_outlined, size: 20),
+                SizedBox(width: 12),
+                Text('Download PDF'),
+              ],
+            ),
+          ),
+          const PopupMenuItem(
+            value: NoteCardAction.delete,
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, size: 20),
+                SizedBox(width: 12),
+                Text('Delete'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,20 +95,50 @@ class NoteCard extends StatelessWidget {
           // mainAxisSize.min = column is only as tall as its content
           mainAxisSize: MainAxisSize.min,
           children: [
-            // "if" inside a list: show the widget only when a title exists
             if (note.title.isNotEmpty) ...[
-              Text(
-                note.title,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      note.title,
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  _buildTrailingMenu(),
+                ],
               ),
-              const SizedBox(height: 12),
+              if (note.body.isNotEmpty) const SizedBox(height: 12),
             ],
             if (note.body.isNotEmpty)
-              Text(
-                note.body,
-                maxLines: 8, // cut long notes like Keep does
-                overflow: TextOverflow.ellipsis, // shows "..." when cut
-                style: const TextStyle(fontSize: 16, height: 1.4),
+              note.title.isEmpty
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            note.body,
+                            maxLines: 8, // cut long notes like Keep does
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16, height: 1.4),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        _buildTrailingMenu(),
+                      ],
+                    )
+                  : Text(
+                      note.body,
+                      maxLines: 8, // cut long notes like Keep does
+                      overflow: TextOverflow.ellipsis, // shows "..." when cut
+                      style: const TextStyle(fontSize: 16, height: 1.4),
+                    ),
+            if (note.title.isEmpty && note.body.isEmpty)
+              Align(
+                alignment: Alignment.topRight,
+                child: _buildTrailingMenu(),
               ),
           ],
         ),
