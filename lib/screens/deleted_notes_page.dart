@@ -15,7 +15,7 @@ class DeletedNotesPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.white, 
         surfaceTintColor: Colors.transparent,
         title: const Text('Deleted Notes'),
         leading: IconButton(
@@ -52,12 +52,13 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
         const SnackBar(content: Text('Note restored to Notes')),
       );
     }
-  }
+  } 
 
   Future<void> _permanentDelete(Note note) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFFECEEF4),
         title: const Text('Delete permanently?'),
         content: const Text(
           'This note will be deleted forever and cannot be recovered.',
@@ -65,6 +66,7 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
+             style: TextButton.styleFrom(foregroundColor: Colors.blue),
             child: const Text('Cancel'),
           ),
           TextButton(
@@ -91,7 +93,7 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
     return StreamBuilder<List<Note>>(
         stream: _firestoreService.getDeletedNotesStream(),
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
+          if (snapshot.hasError) { 
             return Center(
               child: Text(
                 'Error: ${snapshot.error}',
@@ -198,7 +200,7 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
                       IconButton(
                         tooltip: 'Delete permanently',
                         icon: const Icon(Icons.delete_forever,
-                            color: Color(0xFF5F6368)),
+                            color: Colors.red),
                         onPressed: () => _permanentDelete(note),
                       ),
                     ],
