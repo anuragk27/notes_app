@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/note.dart';
+import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../widgets/keep_drawer.dart';
 import '../widgets/note_card.dart';
@@ -19,6 +21,7 @@ class _HomePageState extends State<HomePage> {
   static const Color searchBarColor = Color(0xFFF1F3F4);
 
   final FirestoreService _firestoreService = FirestoreService();
+  static final AuthService _authService = AuthService();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   int selectedMenu = 0;
@@ -251,9 +254,83 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.swap_vert),
             onPressed: () => setState(() => isReversed = !isReversed),
           ),
-          const SizedBox(width: 8),
+          _buildAccountButton(),
+          const SizedBox(width: 4),
         ],
       ),
+    );
+  }
+
+  User? _safeCurrentUser() {
+    try {
+      return _authService.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _buildAccountButton() {
+    final user = _safeCurrentUser();
+    final label = (user?.displayName?.trim().isNotEmpty ?? false)
+        ? user!.displayName!.trim()
+        : (user?.email?.trim() ?? '');
+    final initial = label.isNotEmpty ? label[0].toLowerCase() : '';
+
+    return IconButton(
+      tooltip: user == null ? 'Continue with Google' : label,
+      icon: user == null
+          ? const Icon(Icons.account_circle_outlined, size: 28)
+          : CircleAvatar(
+              radius: 16,
+              backgroundColor: const Color(0xFF5C6BC0),
+              backgroundImage:
+                  user.photoURL != null ? NetworkImage(user.photoURL!) : null,
+              child: user.photoURL == null
+                  ? Text(
+                      initial.isNotEmpty ? initial : 'a',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    )
+                  : null,
+            ),
+      onPressed: () async {
+        if (user == null) {
+          try {
+            await _authService.signInWithGoogle();
+            if (mounted) setState(() {});
+            debugPrint('Google authentication successful');
+          } catch (e) {
+            debugPrint('Google authentication failed: $e');
+          }
+          return;
+        }
+
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(user.displayName ?? 'Google Account'),
+            content: Text(user.email ?? 'Signed in'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Close'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  Navigator.of(dialogContext).pop();
+                  await _authService.logout();
+                  if (mounted) setState(() {});
+                },
+                child: const Text('Sign out'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
