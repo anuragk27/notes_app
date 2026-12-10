@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/note.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../services/local_notes_service.dart';
 import '../widgets/keep_drawer.dart';
 import '../widgets/note_card.dart';
 import 'deleted_notes_page.dart';
@@ -22,6 +23,9 @@ class _HomePageState extends State<HomePage> {
 
   final FirestoreService _firestoreService = FirestoreService();
   static final AuthService _authService = AuthService();
+
+  LocalNotesService get _localNotesService => LocalNotesService();
+  bool get _isGuest => _safeCurrentUser() == null;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   int selectedMenu = 0;
@@ -39,6 +43,16 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _moveToTrash(Note note) async {
     if (note.id == null) return;
+    if (_isGuest) {
+      await _localNotesService.deleteNote(note.id!);
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Note deleted')),
+        );
+      }
+      return;
+    }
     await _firestoreService.moveToTrash(note);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -55,6 +69,40 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _setArchived(Note note, bool shouldArchive) async {
     if (note.id == null) return;
+    if (_isGuest) {
+      final updated = Note(
+        id: note.id,
+        title: note.title,
+        body: note.body,
+        isArchived: shouldArchive,
+        createdAt: note.createdAt,
+      );
+      await _localNotesService.updateNote(updated);
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(shouldArchive ? 'Note archived' : 'Note unarchived'),
+            action: SnackBarAction(
+              label: 'UNDO',
+              onPressed: () async {
+                await _localNotesService.updateNote(
+                  Note(
+                    id: note.id,
+                    title: note.title,
+                    body: note.body,
+                    isArchived: !shouldArchive,
+                    createdAt: note.createdAt,
+                  ),
+                );
+                if (mounted) setState(() {});
+              },
+            ),
+          ),
+        );
+      }
+      return;
+    }
     await _firestoreService.setArchived(note.id!, shouldArchive);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -109,15 +157,25 @@ class _HomePageState extends State<HomePage> {
 
     if (result is Note) {
       if (note == null || note.id == null) {
-        await _firestoreService.addNote(result);
+        if (_isGuest) {
+          await _localNotesService.addNote(result);
+        } else {
+          await _firestoreService.addNote(result);
+        }
         if (mounted) {
+          setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Note saved')),
           );
         }
       } else {
-        await _firestoreService.updateNote(result);
+        if (_isGuest) {
+          await _localNotesService.updateNote(result);
+        } else {
+          await _firestoreService.updateNote(result);
+        }
         if (mounted) {
+          setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Note updated')),
           );
@@ -138,65 +196,76 @@ class _HomePageState extends State<HomePage> {
             _buildSearchBar(),
             Expanded(
               child: selectedMenu == 4
-                  ? DeletedNotesBody(query: query, isReversed: isReversed)
-                  : StreamBuilder<List<Note>>(
-                stream: selectedMenu == 3
-                    ? _firestoreService.getArchivedNotesStream()
-                    : _firestoreService.getNotesStream(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Text(
-                          'Error connecting to Firestore: ${snapshot.error}\n\n'
-                          'Make sure Firestore Database rules in Firebase Console allow read/write.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.red),
+                  ? (_isGuest
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(32.0),
+                            child: Text(
+                              'Sign in to use Trash. Guest notes are deleted permanently.',
+                              textAlign: TextAlign.center,
+                              style:
+                                  TextStyle(fontSize: 16, color: Colors.grey),
+                            ),
+                          ),
+                        )
+                      : DeletedNotesBody(query: query, isReversed: isReversed))
+                  : _isGuest
+                      ? FutureBuilder<List<Note>>(
+                          future: _localNotesService.getAllNotes(),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24.0),
+                                  child: Text(
+                                    'Error loading local notes: ${snapshot.error}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: Colors.red),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                  child: CircularProgressIndicator());
+                            }
+
+                            final allNotes = (snapshot.data ?? [])
+                                .where((n) => n.isArchived == (selectedMenu == 3))
+                                .toList();
+                            return _buildNotesContent(allNotes);
+                          },
+                        )
+                      : StreamBuilder<List<Note>>(
+                          stream: selectedMenu == 3
+                              ? _firestoreService.getArchivedNotesStream()
+                              : _firestoreService.getNotesStream(),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24.0),
+                                  child: Text(
+                                    'Error connecting to Firestore: ${snapshot.error}\n\n'
+                                    'Make sure Firestore Database rules in Firebase Console allow read/write.',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: Colors.red),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                  child: CircularProgressIndicator());
+                            }
+
+                            return _buildNotesContent(snapshot.data ?? []);
+                          },
                         ),
-                      ),
-                    );
-                  }
-
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  final allNotes = snapshot.data ?? [];
-                  var filtered = allNotes.where((n) {
-                    final text = '${n.title} ${n.body}'.toLowerCase();
-                    return text.contains(query.toLowerCase());
-                  }).toList();
-
-                  if (isReversed) filtered = filtered.reversed.toList();
-
-                  if (filtered.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32.0),
-                        child: Text(
-                          query.isEmpty
-                              ? (selectedMenu == 3
-                                  ? 'Your archived notes appear here.'
-                                  : 'No notes yet. Tap + to add your first note!')
-                              : 'No matching notes found.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 16, color: Colors.grey),
-                        ),
-                      ),
-                    );
-                  }
-
-                  if (selectedMenu == 3) {
-                    return _buildArchivedList(filtered);
-                  }
-
-                  return isGrid
-                      ? _buildGrid(filtered)
-                      : _buildList(filtered);
-                },
-              ),
             ),
           ],
         ),
@@ -212,6 +281,38 @@ class _HomePageState extends State<HomePage> {
               child: const Icon(Icons.add, size: 36),
             ),
     );
+  }
+
+  Widget _buildNotesContent(List<Note> allNotes) {
+    var filtered = allNotes.where((n) {
+      final text = '${n.title} ${n.body}'.toLowerCase();
+      return text.contains(query.toLowerCase());
+    }).toList();
+
+    if (isReversed) filtered = filtered.reversed.toList();
+
+    if (filtered.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Text(
+            query.isEmpty
+                ? (selectedMenu == 3
+                    ? 'Your archived notes appear here.'
+                    : 'No notes yet. Tap + to add your first note!')
+                : 'No matching notes found.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: Colors.grey),
+          ),
+        ),
+      );
+    }
+
+    if (selectedMenu == 3) {
+      return _buildArchivedList(filtered);
+    }
+
+    return isGrid ? _buildGrid(filtered) : _buildList(filtered);
   }
 
   Widget _buildSearchBar() {

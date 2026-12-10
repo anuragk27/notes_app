@@ -4,6 +4,7 @@ import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart'; // gives us kReleaseMode
 import 'firebase_options.dart';
 import 'screens/home_page.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
 
 // Switch from the terminal: flutter run --dart-define=DEVICE_PREVIEW=false
 const bool enableDevicePreview = bool.fromEnvironment(
@@ -16,6 +17,8 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+   await Hive.initFlutter();
 
   runApp(
     DevicePreview(
