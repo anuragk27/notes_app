@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 // '../' means "go up one folder" (from widgets/ to lib/), then into models/
 import '../models/note.dart';
 
-enum NoteCardAction { archive, downloadPdf, delete }
+enum NoteCardAction { pin, archive, downloadPdf, delete }
 
 class NoteCard extends StatelessWidget {
   final Note note;
@@ -38,6 +38,19 @@ class NoteCard extends StatelessWidget {
         icon: const Icon(Icons.more_vert, color: Colors.black54),
         onSelected: onActionSelected,
         itemBuilder: (context) => [
+          PopupMenuItem(
+            value: NoteCardAction.pin,
+            child: Row(
+              children: [
+                Icon(
+                  note.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Text(note.isPinned ? 'Unpin' : 'Pin'),
+              ],
+            ),
+          ),
           PopupMenuItem(
             value: NoteCardAction.archive,
             child: Row(
@@ -78,6 +91,22 @@ class NoteCard extends StatelessWidget {
     );
   }
 
+  Widget _buildTrailingActions() {
+    if (!note.isPinned) {
+      return _buildTrailingMenu();
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(right: 2),
+          child: Icon(Icons.push_pin, size: 16, color: Colors.black54),
+        ),
+        _buildTrailingMenu(),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // GestureDetector detects taps, long-press, swipes etc.
@@ -107,7 +136,7 @@ class NoteCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  _buildTrailingMenu(),
+                  _buildTrailingActions(),
                 ],
               ),
               if (note.body.isNotEmpty) const SizedBox(height: 12),
@@ -126,7 +155,7 @@ class NoteCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        _buildTrailingMenu(),
+                        _buildTrailingActions(),
                       ],
                     )
                   : Text(
@@ -138,7 +167,7 @@ class NoteCard extends StatelessWidget {
             if (note.title.isEmpty && note.body.isEmpty)
               Align(
                 alignment: Alignment.topRight,
-                child: _buildTrailingMenu(),
+                child: _buildTrailingActions(),
               ),
           ],
         ),

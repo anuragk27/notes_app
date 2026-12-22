@@ -31,9 +31,17 @@ class FirestoreService {
   }
 
   Future<void> setArchived(String noteId, bool archived) async {
-    if(Firebase.apps.isEmpty ) return;
+    if (Firebase.apps.isEmpty) return;
     await _notesRef.doc(noteId).update({
       'isArchived': archived,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> setPinned(String noteId, bool pinned) async {
+    if (Firebase.apps.isEmpty) return;
+    await _notesRef.doc(noteId).update({
+      'isPinned': pinned,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -89,6 +97,7 @@ class FirestoreService {
       'title': note.title,
       'body': note.body,
       'isArchived': false,
+      'isPinned': false,
       'createdAt': FieldValue.serverTimestamp(),
     });
 

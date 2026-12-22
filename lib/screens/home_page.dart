@@ -75,6 +75,7 @@ class _HomePageState extends State<HomePage> {
         title: note.title,
         body: note.body,
         isArchived: shouldArchive,
+        isPinned: note.isPinned,
         createdAt: note.createdAt,
       );
       await _localNotesService.updateNote(updated);
@@ -92,6 +93,7 @@ class _HomePageState extends State<HomePage> {
                     title: note.title,
                     body: note.body,
                     isArchived: !shouldArchive,
+                    isPinned: note.isPinned,
                     createdAt: note.createdAt,
                   ),
                 );
@@ -118,8 +120,63 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _setPinned(Note note, bool shouldPin) async {
+    if (note.id == null) return;
+    if (_isGuest) {
+      final updated = Note(
+        id: note.id,
+        title: note.title,
+        body: note.body,
+        isArchived: note.isArchived,
+        isPinned: shouldPin,
+        createdAt: note.createdAt,
+      );
+      await _localNotesService.updateNote(updated);
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(shouldPin ? 'Note pinned' : 'Note unpinned'),
+            action: SnackBarAction(
+              label: 'UNDO',
+              onPressed: () async {
+                await _localNotesService.updateNote(
+                  Note(
+                    id: note.id,
+                    title: note.title,
+                    body: note.body,
+                    isArchived: note.isArchived,
+                    isPinned: !shouldPin,
+                    createdAt: note.createdAt,
+                  ),
+                );
+                if (mounted) setState(() {});
+              },
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    await _firestoreService.setPinned(note.id!, shouldPin);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(shouldPin ? 'Note pinned' : 'Note unpinned'),
+          action: SnackBarAction(
+            label: 'UNDO',
+            onPressed: () => _firestoreService.setPinned(note.id!, !shouldPin),
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _handleNoteAction(Note note, NoteCardAction action) async {
     switch (action) {
+      case NoteCardAction.pin:
+        await _setPinned(note, !note.isPinned);
+        break;
       case NoteCardAction.archive:
         await _setArchived(note, !note.isArchived);
         break;
@@ -312,7 +369,43 @@ class _HomePageState extends State<HomePage> {
       return _buildArchivedList(filtered);
     }
 
-    return isGrid ? _buildGrid(filtered) : _buildList(filtered);
+    final pinned = filtered.where((n) => n.isPinned).toList();
+    final others = filtered.where((n) => !n.isPinned).toList();
+
+    if (pinned.isEmpty) {
+      return isGrid ? _buildGrid(others) : _buildList(others);
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader('PINNED'),
+          isGrid ? _buildGridColumns(pinned) : _buildListColumn(pinned),
+          if (others.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildSectionHeader('OTHERS'),
+            isGrid ? _buildGridColumns(others) : _buildListColumn(others),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
+          color: Color(0xFF5F6368),
+        ),
+      ),
+    );
   }
 
   Widget _buildSearchBar() {
@@ -435,7 +528,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildGrid(List<Note> list) {
+  Widget _buildGridColumns(List<Note> list) {
     final left = <Widget>[];
     final right = <Widget>[];
     for (int i = 0; i < list.length; i++) {
@@ -449,16 +542,20 @@ class _HomePageState extends State<HomePage> {
       );
       (i % 2 == 0 ? left : right).add(card);
     }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Column(children: left)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(children: right)),
+      ],
+    );
+  }
+
+  Widget _buildGrid(List<Note> list) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: Column(children: left)),
-          const SizedBox(width: 10),
-          Expanded(child: Column(children: right)),
-        ],
-      ),
+      child: _buildGridColumns(list),
     );
   }
 
@@ -522,6 +619,22 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildListColumn(List<Note> list) {
+    return Column(
+      children: [
+        for (final note in list)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: NoteCard(
+              note: note,
+              onTap: () => _openEditor(note: note),
+              onActionSelected: (action) => _handleNoteAction(note, action),
+            ),
+          ),
+      ],
     );
   }
 

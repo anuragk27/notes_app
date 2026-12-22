@@ -11,6 +11,7 @@ class Note {
   String title;
   String body;
   bool isArchived;
+  bool isPinned;
   DateTime? createdAt;
 
   // Named parameters in { } with default values.
@@ -19,6 +20,7 @@ class Note {
     this.title = '',
     this.body = '',
     this.isArchived = false,
+    this.isPinned = false,
     this.createdAt,
   });
 
@@ -28,6 +30,7 @@ class Note {
       'title': title,
       'body': body,
       'isArchived': isArchived,
+      'isPinned': isPinned,
       'createdAt': FieldValue.serverTimestamp(),
     };
   }
@@ -48,6 +51,7 @@ class Note {
       title: data['title'] ?? '',
       body: data['body'] ?? '',
       isArchived: data['isArchived'] ?? false,
+      isPinned: data['isPinned'] ?? false,
       createdAt: createdAt,
     );
   }

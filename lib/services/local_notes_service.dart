@@ -18,6 +18,7 @@ class LocalNotesService {
       'title': note.title,
       'body': note.body,
       'isArchived': note.isArchived,
+      'isPinned': note.isPinned,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -36,6 +37,7 @@ class LocalNotesService {
       title: (data['title'] as String?) ?? '',
       body: (data['body'] as String?) ?? '',
       isArchived: (data['isArchived'] as bool?) ?? false,
+      isPinned: (data['isPinned'] as bool?) ?? false,
       createdAt: createdAt,
     );
   }
@@ -53,6 +55,7 @@ class LocalNotesService {
       title: note.title,
       body: note.body,
       isArchived: note.isArchived,
+      isPinned: note.isPinned,
       createdAt: createdAt,
     );
 
