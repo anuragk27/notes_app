@@ -70,14 +70,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _setArchived(Note note, bool shouldArchive) async {
     if (note.id == null) return;
     if (_isGuest) {
-      final updated = Note(
-        id: note.id,
-        title: note.title,
-        body: note.body,
-        isArchived: shouldArchive,
-        isPinned: note.isPinned,
-        createdAt: note.createdAt,
-      );
+      final updated = note.copyWith(isArchived: shouldArchive);
       await _localNotesService.updateNote(updated);
       if (mounted) {
         setState(() {});
@@ -88,14 +81,7 @@ class _HomePageState extends State<HomePage> {
               label: 'UNDO',
               onPressed: () async {
                 await _localNotesService.updateNote(
-                  Note(
-                    id: note.id,
-                    title: note.title,
-                    body: note.body,
-                    isArchived: !shouldArchive,
-                    isPinned: note.isPinned,
-                    createdAt: note.createdAt,
-                  ),
+                  note.copyWith(isArchived: !shouldArchive),
                 );
                 if (mounted) setState(() {});
               },
@@ -123,14 +109,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _setPinned(Note note, bool shouldPin) async {
     if (note.id == null) return;
     if (_isGuest) {
-      final updated = Note(
-        id: note.id,
-        title: note.title,
-        body: note.body,
-        isArchived: note.isArchived,
-        isPinned: shouldPin,
-        createdAt: note.createdAt,
-      );
+      final updated = note.copyWith(isPinned: shouldPin);
       await _localNotesService.updateNote(updated);
       if (mounted) {
         setState(() {});
@@ -141,14 +120,7 @@ class _HomePageState extends State<HomePage> {
               label: 'UNDO',
               onPressed: () async {
                 await _localNotesService.updateNote(
-                  Note(
-                    id: note.id,
-                    title: note.title,
-                    body: note.body,
-                    isArchived: note.isArchived,
-                    isPinned: !shouldPin,
-                    createdAt: note.createdAt,
-                  ),
+                  note.copyWith(isPinned: !shouldPin),
                 );
                 if (mounted) setState(() {});
               },
@@ -342,7 +314,8 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildNotesContent(List<Note> allNotes) {
     var filtered = allNotes.where((n) {
-      final text = '${n.title} ${n.body}'.toLowerCase();
+      final checklistText = n.checklist.map((c) => c.text).join(' ');
+      final text = '${n.title} ${n.body} $checklistText'.toLowerCase();
       return text.contains(query.toLowerCase());
     }).toList();
 
