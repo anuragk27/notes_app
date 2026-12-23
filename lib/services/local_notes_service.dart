@@ -19,6 +19,13 @@ class LocalNotesService {
       'body': note.body,
       'isArchived': note.isArchived,
       'isPinned': note.isPinned,
+      'colorValue': note.colorValue,
+      'isBold': note.isBold,
+      'isItalic': note.isItalic,
+      'isUnderlined': note.isUnderlined,
+      'textStyleType': note.textStyleType,
+      'checklist': note.checklist.map((item) => item.toMap()).toList(),
+      'imagePaths': note.imagePaths,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -32,12 +39,28 @@ class LocalNotesService {
       createdAt = DateTime.tryParse(rawCreatedAt);
     }
 
+    final rawChecklist = (data['checklist'] as List<dynamic>?) ?? [];
+    final checklist = rawChecklist
+        .whereType<Map>()
+        .map((item) => ChecklistItem.fromMap(item))
+        .toList();
+
+    final rawImages = (data['imagePaths'] as List<dynamic>?) ?? [];
+    final imagePaths = rawImages.whereType<String>().toList();
+
     return Note(
       id: id,
       title: (data['title'] as String?) ?? '',
       body: (data['body'] as String?) ?? '',
       isArchived: (data['isArchived'] as bool?) ?? false,
       isPinned: (data['isPinned'] as bool?) ?? false,
+      colorValue: data['colorValue'] as int?,
+      isBold: (data['isBold'] as bool?) ?? false,
+      isItalic: (data['isItalic'] as bool?) ?? false,
+      isUnderlined: (data['isUnderlined'] as bool?) ?? false,
+      textStyleType: (data['textStyleType'] as String?) ?? 'body',
+      checklist: checklist,
+      imagePaths: imagePaths,
       createdAt: createdAt,
     );
   }
@@ -50,12 +73,8 @@ class LocalNotesService {
         : DateTime.now().microsecondsSinceEpoch.toString();
     final createdAt = note.createdAt ?? DateTime.now();
 
-    final savedNote = Note(
+    final savedNote = note.copyWith(
       id: id,
-      title: note.title,
-      body: note.body,
-      isArchived: note.isArchived,
-      isPinned: note.isPinned,
       createdAt: createdAt,
     );
 

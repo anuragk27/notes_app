@@ -56,6 +56,13 @@ class FirestoreService {
     await _notesRef.doc(note.id).update({
       'title': note.title,
       'body': note.body,
+      'colorValue': note.colorValue,
+      'isBold': note.isBold,
+      'isItalic': note.isItalic,
+      'isUnderlined': note.isUnderlined,
+      'textStyleType': note.textStyleType,
+      'checklist': note.checklist.map((item) => item.toMap()).toList(),
+      'imagePaths': note.imagePaths,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -71,6 +78,13 @@ class FirestoreService {
     batch.set(trashDoc, {
       'title': note.title,
       'body': note.body,
+      'colorValue': note.colorValue,
+      'isBold': note.isBold,
+      'isItalic': note.isItalic,
+      'isUnderlined': note.isUnderlined,
+      'textStyleType': note.textStyleType,
+      'checklist': note.checklist.map((item) => item.toMap()).toList(),
+      'imagePaths': note.imagePaths,
       'originalId': note.id,
       'deletedAt': FieldValue.serverTimestamp(),
     });
@@ -96,6 +110,13 @@ class FirestoreService {
     batch.set(_notesRef.doc(), {
       'title': note.title,
       'body': note.body,
+      'colorValue': note.colorValue,
+      'isBold': note.isBold,
+      'isItalic': note.isItalic,
+      'isUnderlined': note.isUnderlined,
+      'textStyleType': note.textStyleType,
+      'checklist': note.checklist.map((item) => item.toMap()).toList(),
+      'imagePaths': note.imagePaths,
       'isArchived': false,
       'isPinned': false,
       'createdAt': FieldValue.serverTimestamp(),
