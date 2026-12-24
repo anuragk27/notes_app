@@ -66,7 +66,7 @@ class _PdfPreviewPageState extends State<PdfPreviewPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.redAccent,
+        backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
   }
@@ -74,11 +74,9 @@ class _PdfPreviewPageState extends State<PdfPreviewPage> {
   @override
   Widget build(BuildContext context) {
     final title = widget.note.title.trim();
+    final errorColor = Theme.of(context).colorScheme.error;
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
         title: Text(title.isEmpty ? 'PDF Preview' : title),
         actions: [
           IconButton(
@@ -111,16 +109,16 @@ class _PdfPreviewPageState extends State<PdfPreviewPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.picture_as_pdf_outlined,
                   size: 56,
-                  color: Colors.redAccent,
+                  color: errorColor,
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'Failed to generate PDF preview.\n$error',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 15),
+                  style: TextStyle(color: errorColor, fontSize: 15),
                 ),
               ],
             ),

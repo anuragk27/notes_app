@@ -4,6 +4,7 @@ import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart'; // gives us kReleaseMode
 import 'firebase_options.dart';
 import 'screens/home_page.dart';
+import 'theme/app_theme.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
 // Switch from the terminal: flutter run --dart-define=DEVICE_PREVIEW=false
@@ -38,7 +39,9 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       locale: DevicePreview.locale(context), // needed by Device Preview
       builder: DevicePreview.appBuilder,     // needed by Device Preview
-      theme: ThemeData(brightness: Brightness.light, useMaterial3: true),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: const HomePage(),
     );
   }

@@ -6,6 +6,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/note.dart';
 import '../services/firestore_service.dart';
+import '../theme/app_theme.dart';
 
 class DeletedNotesPage extends StatelessWidget {
   const DeletedNotesPage({super.key});
@@ -13,10 +14,7 @@ class DeletedNotesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white, 
-        surfaceTintColor: Colors.transparent,
         title: const Text('Deleted Notes'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -55,10 +53,10 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
   } 
 
   Future<void> _permanentDelete(Note note) async {
+    final colorScheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFFECEEF4),
         title: const Text('Delete permanently?'),
         content: const Text(
           'This note will be deleted forever and cannot be recovered.',
@@ -66,12 +64,12 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-             style: TextButton.styleFrom(foregroundColor: Colors.blue),
+            style: TextButton.styleFrom(foregroundColor: colorScheme.primary),
             child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: colorScheme.error),
             child: const Text('Delete'),
           ),
         ],
@@ -90,6 +88,9 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final appColors = context.appColors;
+
     return StreamBuilder<List<Note>>(
         stream: _firestoreService.getDeletedNotesStream(),
         builder: (context, snapshot) {
@@ -97,7 +98,7 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
             return Center(
               child: Text(
                 'Error: ${snapshot.error}',
-                style: const TextStyle(color: Colors.red),
+                style: TextStyle(color: colorScheme.error),
                 textAlign: TextAlign.center,
               ),
             );
@@ -110,22 +111,25 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
           final deleted = snapshot.data ?? [];
 
           if (deleted.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: const EdgeInsets.all(32),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.delete_outline, size: 64, color: Colors.grey),
-                    SizedBox(height: 16),
+                    Icon(Icons.delete_outline,
+                        size: 64, color: appColors.mutedText),
+                    const SizedBox(height: 16),
                     Text(
                       'No deleted notes',
-                      style: TextStyle(fontSize: 18, color: Colors.grey),
+                      style: TextStyle(
+                          fontSize: 18, color: appColors.mutedText),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
                       'Notes you delete will appear here.',
-                      style: TextStyle(fontSize: 14, color: Colors.grey),
+                      style: TextStyle(
+                          fontSize: 14, color: appColors.mutedText),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -141,13 +145,13 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
           if (widget.isReversed) filtered = filtered.reversed.toList();
 
           if (filtered.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: const EdgeInsets.all(32),
                 child: Text(
                   'No matching deleted notes found.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                  style: TextStyle(fontSize: 16, color: appColors.mutedText),
                 ),
               ),
             );
@@ -161,7 +165,8 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
               final note = filtered[index];
               return Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFFE0E0E0)),
+                  color: colorScheme.surface,
+                  border: Border.all(color: appColors.cardBorder),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: ListTile(
@@ -193,14 +198,13 @@ class _DeletedNotesBodyState extends State<DeletedNotesBody> {
                     children: [
                       IconButton(
                         tooltip: 'Restore',
-                        icon: const Icon(Icons.restore,
-                            color: Color(0xFF5F6368)),
+                        icon: Icon(Icons.restore, color: appColors.mutedText),
                         onPressed: () => _restore(note),
                       ),
                       IconButton(
                         tooltip: 'Delete permanently',
-                        icon: const Icon(Icons.delete_forever,
-                            color: Colors.red),
+                        icon: Icon(Icons.delete_forever,
+                            color: colorScheme.error),
                         onPressed: () => _permanentDelete(note),
                       ),
                     ],

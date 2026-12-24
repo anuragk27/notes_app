@@ -20,9 +20,11 @@ class KeepDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     // Drawer = the panel that slides in from the left edge.
     return Drawer(
-      backgroundColor: Colors.white,
+      backgroundColor: colorScheme.surface,
       // Keep's drawer has a flat right edge, so remove default rounding.
       shape: const RoundedRectangleBorder(),
       // SafeArea keeps content away from the status bar.
@@ -32,11 +34,15 @@ class KeepDrawer extends StatelessWidget {
           padding: const EdgeInsets.only(right: 12), // gap on the right side
           children: [
             // ---- Header: "Google Keep" title ----
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               child: Text(
                 'Notes',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
               ),
             ),
 
@@ -66,24 +72,25 @@ class KeepDrawer extends StatelessWidget {
     required String label,
   }) {
     final bool selected = index == selectedIndex;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return ListTile(
       // Icon on the left, text next to it
       leading: Icon(
         icon,
-        color: selected ? const Color(0xFF1967D2) : const Color(0xFF5F6368),
+        color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
       ),
       title: Text(
         label,
         style: TextStyle(
           fontSize: 15,
-          color: selected ? const Color(0xFF1967D2) : const Color(0xFF202124),
-          fontWeight: selected ? FontWeight.w500 : FontWeight.normal,
+          color: selected ? colorScheme.primary : colorScheme.onSurface,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
         ),
       ),
-      // selected + selectedTileColor = the soft blue highlight (Keep light theme)
+      // selected + selectedTileColor = the soft highlight
       selected: selected,
-      selectedTileColor: const Color(0xFFE8F0FE),
+      selectedTileColor: colorScheme.primaryContainer,
       // Round only the RIGHT side, so the pill touches the left edge
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(

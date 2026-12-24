@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 // '../' means "go up one folder" (from widgets/ to lib/), then into models/
 import '../models/note.dart';
+import '../theme/app_theme.dart';
 
 enum NoteCardAction { pin, archive, downloadPdf, delete }
 
@@ -27,7 +28,7 @@ class NoteCard extends StatelessWidget {
     this.onActionSelected,
   });
 
-  Widget _buildTrailingMenu() {
+  Widget _buildTrailingMenu(BuildContext context, {required Color iconColor}) {
     return SizedBox(
       width: 28,
       height: 28,
@@ -35,9 +36,9 @@ class NoteCard extends StatelessWidget {
         padding: EdgeInsets.zero,
         iconSize: 20,
         tooltip: 'More options',
-        color: const Color(0xFFECEEF4),
+        color: context.appColors.menuSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        icon: const Icon(Icons.more_vert, color: Colors.black54),
+        icon: Icon(Icons.more_vert, color: iconColor),
         onSelected: onActionSelected,
         itemBuilder: (context) => [
           PopupMenuItem(
@@ -93,18 +94,21 @@ class NoteCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTrailingActions() {
+  Widget _buildTrailingActions(
+    BuildContext context, {
+    required Color iconColor,
+  }) {
     if (!note.isPinned) {
-      return _buildTrailingMenu();
+      return _buildTrailingMenu(context, iconColor: iconColor);
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(right: 2),
-          child: Icon(Icons.push_pin, size: 16, color: Colors.black54),
+        Padding(
+          padding: const EdgeInsets.only(right: 2),
+          child: Icon(Icons.push_pin, size: 16, color: iconColor),
         ),
-        _buildTrailingMenu(),
+        _buildTrailingMenu(context, iconColor: iconColor),
       ],
     );
   }
@@ -156,6 +160,8 @@ class NoteCard extends StatelessWidget {
   }
 
   TextStyle _formattedBodyTextStyle({
+    required Color textColor,
+    required Color checkedColor,
     double? baseFontSize,
     bool isChecked = false,
   }) {
@@ -171,11 +177,14 @@ class NoteCard extends StatelessWidget {
       decoration: decorations.isEmpty
           ? TextDecoration.none
           : TextDecoration.combine(decorations),
-      color: isChecked ? Colors.black45 : Colors.black87,
+      color: isChecked ? checkedColor : textColor,
     );
   }
 
-  Widget _buildChecklistPreview() {
+  Widget _buildChecklistPreview({
+    required Color textColor,
+    required Color mutedColor,
+  }) {
     const maxPreviewItems = 6;
     final visibleItems = note.checklist.take(maxPreviewItems).toList();
     final remainingCount = note.checklist.length - visibleItems.length;
@@ -195,7 +204,7 @@ class NoteCard extends StatelessWidget {
                       ? Icons.check_box
                       : Icons.check_box_outline_blank,
                   size: 16,
-                  color: item.isChecked ? Colors.black45 : Colors.black54,
+                  color: mutedColor,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -204,6 +213,8 @@ class NoteCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _formattedBodyTextStyle(
+                      textColor: textColor,
+                      checkedColor: mutedColor,
                       baseFontSize: 14,
                       isChecked: item.isChecked,
                     ),
@@ -217,7 +228,7 @@ class NoteCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               '+ $remainingCount more',
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: mutedColor),
             ),
           ),
       ],
@@ -226,9 +237,22 @@ class NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = context.appColors;
     final hasChecklist = note.checklist.isNotEmpty;
+    final hasCustomColor = note.colorValue != null;
     final cardColor =
-        note.colorValue != null ? Color(note.colorValue!) : null;
+        hasCustomColor ? Color(note.colorValue!) : colorScheme.surface;
+    final primaryTextColor =
+        hasCustomColor ? Colors.black87 : colorScheme.onSurface;
+    final mutedColor =
+        hasCustomColor ? Colors.black54 : appColors.mutedText;
+    final bodyStyle = _formattedBodyTextStyle(
+      textColor: primaryTextColor,
+      checkedColor: mutedColor,
+    );
+
     // GestureDetector detects taps, long-press, swipes etc.
     return GestureDetector(
       onTap: onTap,
@@ -238,10 +262,8 @@ class NoteCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardColor,
           border: Border.all(
-            color: cardColor != null
-                ? Colors.black12
-                : const Color(0xFFE0E0E0),
-          ), // thin grey outline
+            color: hasCustomColor ? Colors.black12 : appColors.cardBorder,
+          ),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -257,12 +279,15 @@ class NoteCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       note.title,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                        color: primaryTextColor,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
-                  _buildTrailingActions(),
+                  _buildTrailingActions(context, iconColor: mutedColor),
                 ],
               ),
               if (note.body.isNotEmpty || hasChecklist)
@@ -273,12 +298,20 @@ class NoteCard extends StatelessWidget {
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: _buildChecklistPreview()),
+                        Expanded(
+                          child: _buildChecklistPreview(
+                            textColor: primaryTextColor,
+                            mutedColor: mutedColor,
+                          ),
+                        ),
                         const SizedBox(width: 4),
-                        _buildTrailingActions(),
+                        _buildTrailingActions(context, iconColor: mutedColor),
                       ],
                     )
-                  : _buildChecklistPreview(),
+                  : _buildChecklistPreview(
+                      textColor: primaryTextColor,
+                      mutedColor: mutedColor,
+                    ),
             if (!hasChecklist && note.body.isNotEmpty)
               note.title.isEmpty
                   ? Row(
@@ -289,23 +322,23 @@ class NoteCard extends StatelessWidget {
                             note.body,
                             maxLines: 8, // cut long notes like Keep does
                             overflow: TextOverflow.ellipsis,
-                            style: _formattedBodyTextStyle(),
+                            style: bodyStyle,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        _buildTrailingActions(),
+                        _buildTrailingActions(context, iconColor: mutedColor),
                       ],
                     )
                   : Text(
                       note.body,
                       maxLines: 8, // cut long notes like Keep does
                       overflow: TextOverflow.ellipsis, // shows "..." when cut
-                      style: _formattedBodyTextStyle(),
+                      style: bodyStyle,
                     ),
             if (note.title.isEmpty && note.body.isEmpty && !hasChecklist)
               Align(
                 alignment: Alignment.topRight,
-                child: _buildTrailingActions(),
+                child: _buildTrailingActions(context, iconColor: mutedColor),
               ),
           ],
         ),

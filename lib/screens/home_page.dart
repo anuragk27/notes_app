@@ -4,6 +4,7 @@ import '../models/note.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/local_notes_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/keep_drawer.dart';
 import '../widgets/note_card.dart';
 import 'deleted_notes_page.dart';
@@ -18,9 +19,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  static const Color bgColor = Colors.white;
-  static const Color searchBarColor = Color(0xFFF1F3F4);
-
   final FirestoreService _firestoreService = FirestoreService();
   static final AuthService _authService = AuthService();
 
@@ -215,9 +213,11 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final appColors = context.appColors;
+
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: bgColor,
       drawer: KeepDrawer(selectedIndex: selectedMenu, onSelect: _onMenuSelect),
       body: SafeArea(
         child: Column(
@@ -226,14 +226,16 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: selectedMenu == 4
                   ? (_isGuest
-                      ? const Center(
+                      ? Center(
                           child: Padding(
-                            padding: EdgeInsets.all(32.0),
+                            padding: const EdgeInsets.all(32.0),
                             child: Text(
                               'Sign in to use Trash. Guest notes are deleted permanently.',
                               textAlign: TextAlign.center,
-                              style:
-                                  TextStyle(fontSize: 16, color: Colors.grey),
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: appColors.mutedText,
+                              ),
                             ),
                           ),
                         )
@@ -249,7 +251,7 @@ class _HomePageState extends State<HomePage> {
                                   child: Text(
                                     'Error loading local notes: ${snapshot.error}',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(color: Colors.red),
+                                    style: TextStyle(color: colorScheme.error),
                                   ),
                                 ),
                               );
@@ -280,7 +282,7 @@ class _HomePageState extends State<HomePage> {
                                     'Error connecting to Firestore: ${snapshot.error}\n\n'
                                     'Make sure Firestore Database rules in Firebase Console allow read/write.',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(color: Colors.red),
+                                    style: TextStyle(color: colorScheme.error),
                                   ),
                                 ),
                               );
@@ -303,11 +305,7 @@ class _HomePageState extends State<HomePage> {
           ? null
           : FloatingActionButton(
               onPressed: () => _openEditor(),
-              backgroundColor: const Color(0xFF2B50AA),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18)),
-              child: const Icon(Icons.add, size: 36),
+              child: const Icon(Icons.add, size: 32),
             ),
     );
   }
@@ -332,7 +330,7 @@ class _HomePageState extends State<HomePage> {
                     : 'No notes yet. Tap + to add your first note!')
                 : 'No matching notes found.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: Colors.grey),
+            style: TextStyle(fontSize: 16, color: context.appColors.mutedText),
           ),
         ),
       );
@@ -371,29 +369,33 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.8,
-          color: Color(0xFF5F6368),
+          color: context.appColors.mutedText,
         ),
       ),
     );
   }
 
   Widget _buildSearchBar() {
+    final appColors = context.appColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: searchBarColor,
+        color: appColors.searchBar,
         borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: appColors.cardBorder),
       ),
       height: 56,
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.menu),
+            icon: Icon(Icons.menu, color: colorScheme.onSurfaceVariant),
             onPressed: () => _scaffoldKey.currentState?.openDrawer(),
           ),
           Expanded(
@@ -405,20 +407,22 @@ class _HomePageState extends State<HomePage> {
                     : selectedMenu == 4
                         ? 'Search deleted notes'
                         : 'Search your notes',
+                hintStyle: TextStyle(color: appColors.mutedText),
                 border: InputBorder.none,
               ),
-              style: const TextStyle(fontSize: 18),
+              style: TextStyle(fontSize: 18, color: colorScheme.onSurface),
             ),
           ),
           if (selectedMenu == 0)
             IconButton(
-              icon: Icon(isGrid
-                  ? Icons.view_agenda_outlined
-                  : Icons.grid_view),
+              icon: Icon(
+                isGrid ? Icons.view_agenda_outlined : Icons.grid_view,
+                color: colorScheme.onSurfaceVariant,
+              ),
               onPressed: () => setState(() => isGrid = !isGrid),
             ),
           IconButton(
-            icon: const Icon(Icons.swap_vert),
+            icon: Icon(Icons.swap_vert, color: colorScheme.onSurfaceVariant),
             onPressed: () => setState(() => isReversed = !isReversed),
           ),
           _buildAccountButton(),
@@ -443,20 +447,26 @@ class _HomePageState extends State<HomePage> {
         : (user?.email?.trim() ?? '');
     final initial = label.isNotEmpty ? label[0].toLowerCase() : '';
 
+    final colorScheme = Theme.of(context).colorScheme;
+
     return IconButton(
       tooltip: user == null ? 'Continue with Google' : label,
       icon: user == null
-          ? const Icon(Icons.account_circle_outlined, size: 28)
+          ? Icon(
+              Icons.account_circle_outlined,
+              size: 28,
+              color: colorScheme.onSurfaceVariant,
+            )
           : CircleAvatar(
               radius: 16,
-              backgroundColor: const Color(0xFF5C6BC0),
+              backgroundColor: colorScheme.primary,
               backgroundImage:
                   user.photoURL != null ? NetworkImage(user.photoURL!) : null,
               child: user.photoURL == null
                   ? Text(
                       initial.isNotEmpty ? initial : 'a',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: colorScheme.onPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
@@ -533,6 +543,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildArchivedList(List<Note> list) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final appColors = context.appColors;
+
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       itemCount: list.length,
@@ -541,7 +554,8 @@ class _HomePageState extends State<HomePage> {
         final note = list[index];
         return Container(
           decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE0E0E0)),
+            color: colorScheme.surface,
+            border: Border.all(color: appColors.cardBorder),
             borderRadius: BorderRadius.circular(14),
           ),
           child: ListTile(
@@ -573,17 +587,17 @@ class _HomePageState extends State<HomePage> {
               children: [
                 IconButton(
                   tooltip: 'Unarchive',
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.unarchive_outlined,
-                    color: Color(0xFF5F6368),
+                    color: appColors.mutedText,
                   ),
                   onPressed: () => _setArchived(note, false),
                 ),
                 IconButton(
                   tooltip: 'Delete',
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline,
-                    color: Color(0xFF5F6368)
+                    color: appColors.mutedText,
                   ),
                   onPressed: () => _moveToTrash(note),
                 ),

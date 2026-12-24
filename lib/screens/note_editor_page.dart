@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/note.dart';
+import '../theme/app_theme.dart';
 
 class NoteEditorPage extends StatefulWidget {
   final Note note;
@@ -222,10 +223,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   void _showAddOptionsSheet() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
@@ -272,12 +269,12 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   }
 
   void _showColorPickerSheet() {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = context.appColors;
+
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
@@ -288,12 +285,12 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Color',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: Colors.black87,
+                        color: colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -304,7 +301,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                           final isSelected = _colorValue == colorVal;
                           final swatchColor = colorVal != null
                               ? Color(colorVal)
-                              : Colors.white;
+                              : theme.scaffoldBackgroundColor;
                           return Padding(
                             padding: const EdgeInsets.only(right: 12),
                             child: GestureDetector(
@@ -322,22 +319,22 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: isSelected
-                                        ? const Color(0xFF1A73E8)
-                                        : Colors.black26,
+                                        ? colorScheme.primary
+                                        : appColors.cardBorder,
                                     width: isSelected ? 2.5 : 1,
                                   ),
                                 ),
                                 child: isSelected
-                                    ? const Icon(
+                                    ? Icon(
                                         Icons.check,
                                         size: 20,
-                                        color: Color(0xFF1A73E8),
+                                        color: colorScheme.primary,
                                       )
                                     : (colorVal == null
-                                        ? const Icon(
+                                        ? Icon(
                                             Icons.format_color_reset_outlined,
                                             size: 20,
-                                            color: Colors.black54,
+                                            color: appColors.mutedText,
                                           )
                                         : null),
                               ),
@@ -376,6 +373,13 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   }
 
   TextStyle _formattedBodyTextStyle({bool isChecked = false}) {
+    final hasCustomColor = _colorValue != null;
+    final primaryText = hasCustomColor
+        ? Colors.black87
+        : Theme.of(context).colorScheme.onSurface;
+    final mutedText = hasCustomColor
+        ? Colors.black45
+        : context.appColors.mutedText;
     final decorations = <TextDecoration>[];
     if (_isUnderlined) decorations.add(TextDecoration.underline);
     if (isChecked) decorations.add(TextDecoration.lineThrough);
@@ -387,7 +391,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
       decoration: decorations.isEmpty
           ? TextDecoration.none
           : TextDecoration.combine(decorations),
-      color: isChecked ? Colors.black45 : Colors.black87,
+      color: isChecked ? mutedText : primaryText,
     );
   }
 
@@ -397,6 +401,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     required VoidCallback onTap,
     required String tooltip,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final hasCustomColor = _colorValue != null;
+
     return Tooltip(
       message: tooltip,
       child: InkWell(
@@ -406,22 +413,40 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: selected
-                ? const Color(0xFFD2E3FC)
+                ? colorScheme.primaryContainer
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: child,
+          child: IconTheme.merge(
+            data: IconThemeData(
+              color: selected
+                  ? colorScheme.primary
+                  : (hasCustomColor ? Colors.black87 : colorScheme.onSurface),
+            ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(
+                color: selected
+                    ? colorScheme.primary
+                    : (hasCustomColor ? Colors.black87 : colorScheme.onSurface),
+              ),
+              child: child,
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildFormattingToolbar() {
+    final borderColor = _colorValue != null
+        ? Colors.black12
+        : context.appColors.cardBorder;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE0E0E0)),
+          bottom: BorderSide(color: borderColor),
         ),
       ),
       child: Row(
@@ -565,13 +590,20 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     return Container(
       height: 140,
       width: double.infinity,
-      color: const Color(0xFFF1F3F4),
+      color: context.appColors.searchBar,
       alignment: Alignment.center,
-      child: const Icon(Icons.broken_image_outlined, color: Colors.black45),
+      child: Icon(
+        Icons.broken_image_outlined,
+        color: context.appColors.mutedText,
+      ),
     );
   }
 
   Widget _buildChecklistBody() {
+    final hasCustomColor = _colorValue != null;
+    final mutedColor =
+        hasCustomColor ? Colors.black45 : context.appColors.mutedText;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -593,8 +625,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                   style: _formattedBodyTextStyle(
                     isChecked: _checklistEntries[i].isChecked,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'List item',
+                    hintStyle: TextStyle(color: mutedColor),
                     border: InputBorder.none,
                   ),
                   textInputAction: TextInputAction.next,
@@ -602,7 +635,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close, size: 18, color: Colors.black45),
+                icon: Icon(Icons.close, size: 18, color: mutedColor),
                 tooltip: 'Remove item',
                 onPressed: () => _removeChecklistItem(i),
               ),
@@ -619,12 +652,21 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = _colorValue != null ? Color(_colorValue!) : Colors.white;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = context.appColors;
+    final hasCustomColor = _colorValue != null;
+    final bgColor =
+        hasCustomColor ? Color(_colorValue!) : theme.scaffoldBackgroundColor;
+    final fgColor = hasCustomColor ? Colors.black87 : colorScheme.onSurface;
+    final hintColor = hasCustomColor ? Colors.black45 : appColors.mutedText;
+    final borderColor = hasCustomColor ? Colors.black12 : appColors.cardBorder;
 
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
         backgroundColor: bgColor,
+        foregroundColor: fgColor,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -647,12 +689,14 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                       _buildImagePreview(_imagePaths[i], i),
                     TextField(
                       controller: titleController,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w500,
+                        color: fgColor,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Title',
+                        hintStyle: TextStyle(color: hintColor),
                         border: InputBorder.none,
                       ),
                     ),
@@ -664,8 +708,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                         maxLines: null,
                         minLines: 12,
                         style: _formattedBodyTextStyle(),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'Note',
+                          hintStyle: TextStyle(color: hintColor),
                           border: InputBorder.none,
                         ),
                       ),
@@ -679,43 +724,46 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: bgColor,
-          border: const Border(
-            top: BorderSide(color: Color(0xFFE0E0E0)),
+          border: Border(
+            top: BorderSide(color: borderColor),
           ),
         ),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_showFormattingBar) _buildFormattingToolbar(),
-              SizedBox(
-                height: 52,
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.add_box_outlined),
-                      tooltip: 'Add',
-                      onPressed: _showAddOptionsSheet,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.palette_outlined),
-                      tooltip: 'Background color',
-                      onPressed: _showColorPickerSheet,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.text_format),
-                      tooltip: 'Formatting',
-                      onPressed: () {
-                        setState(() {
-                          _showFormattingBar = !_showFormattingBar;
-                        });
-                      },
-                    ),
-                  ],
+          child: IconTheme(
+            data: IconThemeData(color: fgColor),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_showFormattingBar) _buildFormattingToolbar(),
+                SizedBox(
+                  height: 52,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.add_box_outlined),
+                        tooltip: 'Add',
+                        onPressed: _showAddOptionsSheet,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.palette_outlined),
+                        tooltip: 'Background color',
+                        onPressed: _showColorPickerSheet,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.text_format),
+                        tooltip: 'Formatting',
+                        onPressed: () {
+                          setState(() {
+                            _showFormattingBar = !_showFormattingBar;
+                          });
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
