@@ -37,21 +37,6 @@ class _ChecklistEntry {
 }
 
 class _NoteEditorPageState extends State<NoteEditorPage> {
-  static const List<int?> _noteColors = [
-    null,
-    0xFFFAAFA8, // Coral
-    0xFFF39F76, // Peach
-    0xFFFFF8B8, // Sand
-    0xFFE2F6D3, // Mint
-    0xFFB4DDD3, // Sage
-    0xFFD4E4ED, // Fog
-    0xFFAECCDC, // Storm
-    0xFFD3BFDB, // Dusk
-    0xFFF6E2DD, // Blossom
-    0xFFE9E3D4, // Clay
-    0xFFEFEFF1, // Chalk
-  ];
-
   late final TextEditingController titleController;
   late final TextEditingController bodyController;
   final ImagePicker _picker = ImagePicker();
@@ -59,7 +44,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   List<String> _imagePaths = [];
   bool _isChecklistMode = false;
   final List<_ChecklistEntry> _checklistEntries = [];
-  int? _colorValue;
   bool _isBold = false;
   bool _isItalic = false;
   bool _isUnderlined = false;
@@ -73,7 +57,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     bodyController = TextEditingController(text: widget.note.body);
     _imagePaths = List<String>.from(widget.note.imagePaths);
     _isChecklistMode = widget.note.checklist.isNotEmpty;
-    _colorValue = widget.note.colorValue;
     _isBold = widget.note.isBold;
     _isItalic = widget.note.isItalic;
     _isUnderlined = widget.note.isUnderlined;
@@ -101,7 +84,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   void _save() {
     widget.note.title = titleController.text.trim();
     widget.note.imagePaths = List<String>.from(_imagePaths);
-    widget.note.colorValue = _colorValue;
     widget.note.isBold = _isBold;
     widget.note.isItalic = _isItalic;
     widget.note.isUnderlined = _isUnderlined;
@@ -268,91 +250,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     );
   }
 
-  void _showColorPickerSheet() {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final appColors = context.appColors;
-
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Color',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: _noteColors.map((colorVal) {
-                          final isSelected = _colorValue == colorVal;
-                          final swatchColor = colorVal != null
-                              ? Color(colorVal)
-                              : theme.scaffoldBackgroundColor;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _colorValue = colorVal;
-                                });
-                                setSheetState(() {});
-                              },
-                              child: Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: swatchColor,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? colorScheme.primary
-                                        : appColors.cardBorder,
-                                    width: isSelected ? 2.5 : 1,
-                                  ),
-                                ),
-                                child: isSelected
-                                    ? Icon(
-                                        Icons.check,
-                                        size: 20,
-                                        color: colorScheme.primary,
-                                      )
-                                    : (colorVal == null
-                                        ? Icon(
-                                            Icons.format_color_reset_outlined,
-                                            size: 20,
-                                            color: appColors.mutedText,
-                                          )
-                                        : null),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   double _bodyFontSize() {
     switch (_textStyleType) {
       case 'h1':
@@ -373,13 +270,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   }
 
   TextStyle _formattedBodyTextStyle({bool isChecked = false}) {
-    final hasCustomColor = _colorValue != null;
-    final primaryText = hasCustomColor
-        ? Colors.black87
-        : Theme.of(context).colorScheme.onSurface;
-    final mutedText = hasCustomColor
-        ? Colors.black45
-        : context.appColors.mutedText;
+    final primaryText = Theme.of(context).colorScheme.onSurface;
+    final mutedText = context.appColors.mutedText;
     final decorations = <TextDecoration>[];
     if (_isUnderlined) decorations.add(TextDecoration.underline);
     if (isChecked) decorations.add(TextDecoration.lineThrough);
@@ -402,7 +294,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     required String tooltip,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
-    final hasCustomColor = _colorValue != null;
 
     return Tooltip(
       message: tooltip,
@@ -419,15 +310,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
           ),
           child: IconTheme.merge(
             data: IconThemeData(
-              color: selected
-                  ? colorScheme.primary
-                  : (hasCustomColor ? Colors.black87 : colorScheme.onSurface),
+              color: selected ? colorScheme.primary : colorScheme.onSurface,
             ),
             child: DefaultTextStyle.merge(
               style: TextStyle(
-                color: selected
-                    ? colorScheme.primary
-                    : (hasCustomColor ? Colors.black87 : colorScheme.onSurface),
+                color: selected ? colorScheme.primary : colorScheme.onSurface,
               ),
               child: child,
             ),
@@ -438,15 +325,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   }
 
   Widget _buildFormattingToolbar() {
-    final borderColor = _colorValue != null
-        ? Colors.black12
-        : context.appColors.cardBorder;
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: borderColor),
+          bottom: BorderSide(color: context.appColors.cardBorder),
         ),
       ),
       child: Row(
@@ -600,9 +483,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   }
 
   Widget _buildChecklistBody() {
-    final hasCustomColor = _colorValue != null;
-    final mutedColor =
-        hasCustomColor ? Colors.black45 : context.appColors.mutedText;
+    final mutedColor = context.appColors.mutedText;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,12 +536,10 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final appColors = context.appColors;
-    final hasCustomColor = _colorValue != null;
-    final bgColor =
-        hasCustomColor ? Color(_colorValue!) : theme.scaffoldBackgroundColor;
-    final fgColor = hasCustomColor ? Colors.black87 : colorScheme.onSurface;
-    final hintColor = hasCustomColor ? Colors.black45 : appColors.mutedText;
-    final borderColor = hasCustomColor ? Colors.black12 : appColors.cardBorder;
+    final bgColor = theme.scaffoldBackgroundColor;
+    final fgColor = colorScheme.onSurface;
+    final hintColor = appColors.mutedText;
+    final borderColor = appColors.cardBorder;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -744,11 +623,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                         icon: const Icon(Icons.add_box_outlined),
                         tooltip: 'Add',
                         onPressed: _showAddOptionsSheet,
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.palette_outlined),
-                        tooltip: 'Background color',
-                        onPressed: _showColorPickerSheet,
                       ),
                       IconButton(
                         icon: const Icon(Icons.text_format),
