@@ -30,10 +30,33 @@ class ChecklistItem {
   }
 }
 
+class NoteCategory {
+  final String name;
+  final int colorValue;
+
+  const NoteCategory(this.name, this.colorValue);
+}
+
+const List<NoteCategory> kNoteCategories = [
+  NoteCategory('Learning', 0xFFD97706),
+  NoteCategory('Work', 0xFF334155),
+  NoteCategory('Personal', 0xFF4F46E5),
+  NoteCategory('Quick Ideas', 0xFF0D9488),
+];
+
+int? categoryAccentValue(String? category) {
+  if (category == null || category.isEmpty) return null;
+  for (final item in kNoteCategories) {
+    if (item.name == category) return item.colorValue;
+  }
+  return null;
+}
+
 class Note {
   String? id;
   String title;
   String body;
+  String? category;
   bool isArchived;
   bool isPinned;
   int? colorValue;
@@ -50,6 +73,7 @@ class Note {
     this.id,
     this.title = '',
     this.body = '',
+    this.category,
     this.isArchived = false,
     this.isPinned = false,
     this.colorValue,
@@ -67,6 +91,8 @@ class Note {
     String? id,
     String? title,
     String? body,
+    String? category,
+    bool clearCategory = false,
     bool? isArchived,
     bool? isPinned,
     int? colorValue,
@@ -83,6 +109,7 @@ class Note {
       id: id ?? this.id,
       title: title ?? this.title,
       body: body ?? this.body,
+      category: clearCategory ? null : (category ?? this.category),
       isArchived: isArchived ?? this.isArchived,
       isPinned: isPinned ?? this.isPinned,
       colorValue: clearColor ? null : (colorValue ?? this.colorValue),
@@ -105,6 +132,7 @@ class Note {
     return {
       'title': title,
       'body': body,
+      'category': category,
       'isArchived': isArchived,
       'isPinned': isPinned,
       'colorValue': colorValue,
@@ -142,6 +170,7 @@ class Note {
       id: doc.id,
       title: data['title'] ?? '',
       body: data['body'] ?? '',
+      category: data['category'] as String?,
       isArchived: data['isArchived'] ?? false,
       isPinned: data['isPinned'] ?? false,
       colorValue: data['colorValue'] as int?,

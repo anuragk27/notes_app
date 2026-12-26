@@ -17,6 +17,7 @@ class LocalNotesService {
     return {
       'title': note.title,
       'body': note.body,
+      'category': note.category,
       'isArchived': note.isArchived,
       'isPinned': note.isPinned,
       'colorValue': note.colorValue,
@@ -52,6 +53,7 @@ class LocalNotesService {
       id: id,
       title: (data['title'] as String?) ?? '',
       body: (data['body'] as String?) ?? '',
+      category: data['category'] as String?,
       isArchived: (data['isArchived'] as bool?) ?? false,
       isPinned: (data['isPinned'] as bool?) ?? false,
       colorValue: data['colorValue'] as int?,

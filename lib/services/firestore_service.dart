@@ -56,6 +56,7 @@ class FirestoreService {
     await _notesRef.doc(note.id).update({
       'title': note.title,
       'body': note.body,
+      'category': note.category,
       'colorValue': note.colorValue,
       'isBold': note.isBold,
       'isItalic': note.isItalic,
@@ -78,6 +79,7 @@ class FirestoreService {
     batch.set(trashDoc, {
       'title': note.title,
       'body': note.body,
+      'category': note.category,
       'colorValue': note.colorValue,
       'isBold': note.isBold,
       'isItalic': note.isItalic,
@@ -110,6 +112,7 @@ class FirestoreService {
     batch.set(_notesRef.doc(), {
       'title': note.title,
       'body': note.body,
+      'category': note.category,
       'colorValue': note.colorValue,
       'isBold': note.isBold,
       'isItalic': note.isItalic,

@@ -268,6 +268,9 @@ class NoteCard extends StatelessWidget {
   }
 
   String? _badgeLabel() {
+    if (note.category != null && note.category!.isNotEmpty) {
+      return note.category!;
+    }
     if (note.checklist.isNotEmpty) {
       final done = note.checklist.where((item) => item.isChecked).length;
       return '$done/${note.checklist.length} done';
@@ -334,9 +337,12 @@ class NoteCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final hasChecklist = note.checklist.isNotEmpty;
 
-    final accentColor = note.colorValue != null
-        ? Color(note.colorValue!)
-        : colorScheme.primary;
+    final categoryColorVal = categoryAccentValue(note.category);
+    final accentColor = categoryColorVal != null
+        ? Color(categoryColorVal)
+        : (note.colorValue != null
+            ? Color(note.colorValue!)
+            : colorScheme.primary);
     final titleColor = colorScheme.onSurface;
     final mutedColor = appColors.mutedText;
     final bodyStyle = _formattedBodyTextStyle(

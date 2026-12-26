@@ -44,6 +44,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   List<String> _imagePaths = [];
   bool _isChecklistMode = false;
   final List<_ChecklistEntry> _checklistEntries = [];
+  String? _category;
   bool _isBold = false;
   bool _isItalic = false;
   bool _isUnderlined = false;
@@ -57,6 +58,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     bodyController = TextEditingController(text: widget.note.body);
     _imagePaths = List<String>.from(widget.note.imagePaths);
     _isChecklistMode = widget.note.checklist.isNotEmpty;
+    _category = widget.note.category;
     _isBold = widget.note.isBold;
     _isItalic = widget.note.isItalic;
     _isUnderlined = widget.note.isUnderlined;
@@ -83,6 +85,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
 
   void _save() {
     widget.note.title = titleController.text.trim();
+    widget.note.category = _category;
     widget.note.imagePaths = List<String>.from(_imagePaths);
     widget.note.isBold = _isBold;
     widget.note.isItalic = _isItalic;
@@ -531,6 +534,63 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     );
   }
 
+  Widget _buildCategorySelector() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: kNoteCategories.map((cat) {
+            final selected = _category == cat.name;
+            final catColor = Color(cat.colorValue);
+            final bgColor = selected
+                ? catColor.withValues(alpha: isDark ? 0.25 : 0.16)
+                : appColors.searchBar;
+            final textColor = selected
+                ? (isDark
+                    ? Color.lerp(catColor, Colors.white, 0.45)!
+                    : Color.lerp(catColor, Colors.black, 0.35)!)
+                : appColors.mutedText;
+
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _category = selected ? null : cat.name;
+                  });
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: selected ? catColor : appColors.cardBorder,
+                    ),
+                  ),
+                  child: Text(
+                    cat.name,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -564,6 +624,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildCategorySelector(),
                     for (int i = 0; i < _imagePaths.length; i++)
                       _buildImagePreview(_imagePaths[i], i),
                     TextField(
